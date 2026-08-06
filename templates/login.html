@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login | Ship Management ERP</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root{
+            --ink: #eef2ff;
+            --hull: #060812;
+            --ecto: #7dd3c0;
+            --lantern: #f6b350;
+            --line: rgba(238,242,255,0.10);
+        }
+        html, body{ height:100%; }
+        body{
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(180deg, #050712 0%, #0a0f22 45%, #0d1428 75%, #050712 100%);
+            color: var(--ink);
+            overflow: hidden;
+            position: relative;
+        }
+        .font-display{ font-family: 'Baloo 2', sans-serif; }
+
+        @media (prefers-reduced-motion: reduce){
+            *{ animation: none !important; transition: none !important; }
+        }
+
+        /* --- trailing cursor glow (desktop pointers only, real cursor stays visible) --- */
+        #cursor-glow{
+            position: fixed; top:0; left:0; width:24px; height:24px; margin:-12px 0 0 -12px;
+            border-radius:50%; border:1.5px solid var(--ecto); pointer-events:none; z-index:9999;
+            opacity:0; mix-blend-mode:screen;
+            transition: opacity .3s ease, width .25s ease, height .25s ease, margin .25s ease, background .25s ease;
+        }
+        #cursor-glow.grow{
+            width:46px; height:46px; margin:-23px 0 0 -23px;
+            background: rgba(125,211,192,0.16);
+        }
+        .click-ripple{
+            position: fixed; width:12px; height:12px; margin:-6px 0 0 -6px; border-radius:50%;
+            background: var(--ecto); pointer-events:none; z-index:9998; opacity:.55;
+        }
+        @media (hover:none), (pointer:coarse){ #cursor-glow{ display:none; } }
+
+        #scene{ position:fixed; inset:0; z-index:0; overflow:hidden; }
+        #scene svg, #scene div{ position:absolute; }
+
+        /* --- water --- */
+        .water{ position:absolute; left:0; right:0; bottom:0; height:38%;
+            background: linear-gradient(180deg, rgba(10,20,45,0.2), rgba(3,7,18,0.95));
+        }
+
+        /* --- glass card --- */
+        .glass-panel{
+            background: rgba(19,26,51,0.55);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid var(--line);
+            box-shadow: 0 30px 90px -20px rgba(0,0,0,0.75), 0 0 0 1px rgba(125,211,192,0.04) inset;
+        }
+
+        .input-field{
+            background: rgba(238,242,255,0.04);
+            border: 1px solid var(--line);
+            transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+        }
+        .input-field::placeholder{ color: rgba(238,242,255,0.32); }
+        .input-field:focus{
+            outline: none;
+            border-color: rgba(125,211,192,0.55);
+            background: rgba(125,211,192,0.06);
+            box-shadow: 0 0 0 3px rgba(125,211,192,0.15);
+        }
+        .input-field:focus-visible, .btn-login:focus-visible{
+            outline: 2px solid var(--ecto);
+            outline-offset: 2px;
+        }
+
+        .btn-login{
+            background: linear-gradient(135deg, var(--ecto), #4fb3a0);
+            color: #04140f;
+            transition: transform .25s ease, box-shadow .25s ease, filter .25s ease;
+        }
+        .btn-login:hover{
+            box-shadow: 0 0 34px rgba(125,211,192,0.45);
+            transform: translateY(-2px);
+            filter: brightness(1.03);
+        }
+        .btn-login:active{ transform: translateY(0); }
+
+        .bubble{
+            position: relative;
+            background: rgba(238,242,255,0.06);
+            border: 1px solid var(--line);
+        }
+        .bubble:after{
+            content:"";
+            position:absolute; bottom:-8px; left:34px;
+            width:16px; height:16px;
+            background: inherit;
+            border-right: 1px solid var(--line);
+            border-bottom: 1px solid var(--line);
+            transform: rotate(45deg);
+        }
+
+        .star{ position:absolute; border-radius:50%; background:var(--ink); }
+        .firefly{ position:absolute; border-radius:50%; background: var(--lantern); box-shadow: 0 0 8px 2px var(--lantern); }
+    </style>
+</head>
+<body class="relative flex items-center justify-center min-h-screen">
+
+    <div id="cursor-glow" aria-hidden="true"></div>
+
+    <!-- ================= Animated haunted-harbor scene ================= -->
+    <div id="scene" aria-hidden="true">
+
+        <!-- moon -->
+        <div id="moon" style="right:10%; top:8%; width:120px; height:120px; border-radius:50%;
+             background: radial-gradient(circle at 35% 30%, #fff9ec, #f3e6c4 55%, #d9c896 100%);
+             box-shadow: 0 0 60px 20px rgba(246,230,196,0.18);"></div>
+
+        <!-- drifting clouds -->
+        <svg id="cloud-1" width="260" height="70" viewBox="0 0 260 70" style="top:14%; left:-20%; opacity:0.5;">
+            <ellipse cx="60" cy="40" rx="60" ry="24" fill="#0d1428"/>
+            <ellipse cx="130" cy="30" rx="70" ry="28" fill="#0d1428"/>
+            <ellipse cx="200" cy="42" rx="55" ry="22" fill="#0d1428"/>
+        </svg>
+        <svg id="cloud-2" width="220" height="60" viewBox="0 0 220 60" style="top:22%; left:-30%; opacity:0.35;">
+            <ellipse cx="50" cy="35" rx="50" ry="20" fill="#0d1428"/>
+            <ellipse cx="120" cy="26" rx="60" ry="24" fill="#0d1428"/>
+            <ellipse cx="180" cy="36" rx="42" ry="18" fill="#0d1428"/>
+        </svg>
+
+        <!-- ghost ship silhouette, far right, gently rocking -->
+        <svg id="ship" width="360" height="260" viewBox="0 0 360 260" style="right:2%; bottom:16%; opacity:0.9; transform-origin: 50% 100%;">
+            <path d="M40,190 L320,190 L290,235 L70,235 Z" fill="#0b1225"/>
+            <path d="M170,190 L170,40" stroke="#0b1225" stroke-width="6"/>
+            <path d="M170,55 C230,60 250,100 250,150 L170,150 Z" fill="#101a34" opacity="0.9"/>
+            <path d="M170,75 C130,80 115,110 115,150 L170,150 Z" fill="#0d1428" opacity="0.9"/>
+            <circle cx="235" cy="205" r="4" fill="var(--lantern)" opacity="0.85"/>
+            <circle cx="110" cy="208" r="4" fill="var(--lantern)" opacity="0.85"/>
+        </svg>
+
+        <!-- floating lanterns -->
+        <div class="firefly" id="lantern-1" style="right:14%; bottom:26%; width:6px; height:6px; opacity:.9;"></div>
+        <div class="firefly" id="lantern-2" style="right:22%; bottom:24%; width:5px; height:5px; opacity:.7;"></div>
+
+        <!-- water -->
+        <div class="water"></div>
+        <svg id="wave" width="100%" height="60" viewBox="0 0 1440 60" preserveAspectRatio="none" style="left:0; bottom:26%; opacity:0.5;">
+            <path d="M0,30 Q120,10 240,30 T480,30 T720,30 T960,30 T1200,30 T1440,30 V60 H0 Z" fill="#0a1226"/>
+        </svg>
+
+        <!-- floating ghosts scattered in the open space -->
+        <div class="ghost-float" id="gf-1" style="left:8%; top:22%;">
+            <svg width="70" height="78" viewBox="0 0 200 220">
+                <path d="M20,110 A80,80 0 0 1 180,110 L180,190 Q170,205 160,190 Q150,205 140,190 Q130,205 120,190 Q110,205 100,190 Q90,205 80,190 Q70,205 60,190 Q50,205 40,190 Q30,205 20,190 Z" fill="rgba(238,242,255,0.85)"/>
+                <circle cx="72" cy="112" r="7" fill="#0a0e1f"/>
+                <circle cx="128" cy="112" r="7" fill="#0a0e1f"/>
+                <ellipse cx="58" cy="130" rx="9" ry="6" fill="#f6b0c4" opacity="0.6"/>
+                <ellipse cx="142" cy="130" rx="9" ry="6" fill="#f6b0c4" opacity="0.6"/>
+            </svg>
+        </div>
+        <div class="ghost-float" id="gf-2" style="left:14%; top:60%;">
+            <svg width="46" height="52" viewBox="0 0 200 220">
+                <path d="M20,110 A80,80 0 0 1 180,110 L180,190 Q170,205 160,190 Q150,205 140,190 Q130,205 120,190 Q110,205 100,190 Q90,205 80,190 Q70,205 60,190 Q50,205 40,190 Q30,205 20,190 Z" fill="rgba(238,242,255,0.7)"/>
+                <circle cx="72" cy="112" r="8" fill="#0a0e1f"/>
+                <circle cx="128" cy="112" r="8" fill="#0a0e1f"/>
+            </svg>
+        </div>
+        <div class="ghost-float" id="gf-3" style="right:6%; top:60%;">
+            <svg width="58" height="64" viewBox="0 0 200 220">
+                <path d="M20,110 A80,80 0 0 1 180,110 L180,190 Q170,205 160,190 Q150,205 140,190 Q130,205 120,190 Q110,205 100,190 Q90,205 80,190 Q70,205 60,190 Q50,205 40,190 Q30,205 20,190 Z" fill="rgba(238,242,255,0.75)"/>
+                <circle cx="72" cy="112" r="7" fill="#0a0e1f"/>
+                <circle cx="128" cy="112" r="7" fill="#0a0e1f"/>
+                <ellipse cx="55" cy="130" rx="9" ry="6" fill="#f6b0c4" opacity="0.6"/>
+                <ellipse cx="145" cy="130" rx="9" ry="6" fill="#f6b0c4" opacity="0.6"/>
+            </svg>
+        </div>
+
+        <!-- bats -->
+        <svg id="bat-1" width="26" height="14" viewBox="0 0 26 14" style="top:18%; left:-5%;">
+            <path class="wing-l" d="M13,7 C9,0 2,1 0,7 C4,6 9,7 13,7 Z" fill="#0a0e1f" transform-origin="13px 7px"/>
+            <path class="wing-r" d="M13,7 C17,0 24,1 26,7 C22,6 17,7 13,7 Z" fill="#0a0e1f" transform-origin="13px 7px"/>
+        </svg>
+        <svg id="bat-2" width="18" height="10" viewBox="0 0 26 14" style="top:34%; left:-5%;">
+            <path class="wing-l" d="M13,7 C9,0 2,1 0,7 C4,6 9,7 13,7 Z" fill="#0a0e1f" transform-origin="13px 7px"/>
+            <path class="wing-r" d="M13,7 C17,0 24,1 26,7 C22,6 17,7 13,7 Z" fill="#0a0e1f" transform-origin="13px 7px"/>
+        </svg>
+
+        <!-- stars + fireflies injected by JS -->
+        <div id="stars-wrap"></div>
+        <div id="fireflies-wrap"></div>
+    </div>
+
+    <!-- ================= Login Card ================= -->
+    <div class="login-card glass-panel rounded-[28px] w-full max-w-md mx-4 pt-24 pb-10 px-9 relative z-10">
+
+        <!-- perched card ghosts -->
+        <div class="absolute -top-16 left-0 w-full flex justify-center pointer-events-none select-none" aria-hidden="true">
+            <div id="ghost-small" class="absolute" style="left: 16%; top: 30px;">
+                <svg width="54" height="60" viewBox="0 0 200 220">
+                    <path d="M20,110 A80,80 0 0 1 180,110 L180,190 Q170,205 160,190 Q150,205 140,190 Q130,205 120,190 Q110,205 100,190 Q90,205 80,190 Q70,205 60,190 Q50,205 40,190 Q30,205 20,190 Z" fill="rgba(238,242,255,0.9)"/>
+                    <circle cx="72" cy="112" r="7" fill="#0a0e1f"/>
+                    <circle cx="128" cy="112" r="7" fill="#0a0e1f"/>
+                    <ellipse cx="58" cy="128" rx="9" ry="6" fill="#f6b0c4" opacity="0.6"/>
+                    <ellipse cx="142" cy="128" rx="9" ry="6" fill="#f6b0c4" opacity="0.6"/>
+                </svg>
+            </div>
+
+            <div id="ghost-main" class="relative">
+                <svg width="112" height="126" viewBox="0 0 200 220">
+                    <path d="M20,110 A80,80 0 0 1 180,110 L180,190 Q170,205 160,190 Q150,205 140,190 Q130,205 120,190 Q110,205 100,190 Q90,205 80,190 Q70,205 60,190 Q50,205 40,190 Q30,205 20,190 Z" fill="rgba(238,242,255,0.96)"/>
+                    <circle id="eye-l" cx="72" cy="112" r="9" fill="#0a0e1f"/>
+                    <circle id="eye-r" cx="128" cy="112" r="9" fill="#0a0e1f"/>
+                    <ellipse cx="55" cy="132" rx="11" ry="7" fill="#f6b0c4" opacity="0.65"/>
+                    <ellipse cx="145" cy="132" rx="11" ry="7" fill="#f6b0c4" opacity="0.65"/>
+                    <path id="mouth" d="M88,140 Q100,152 112,140" stroke="#0a0e1f" stroke-width="4" fill="none" stroke-linecap="round"/>
+                </svg>
+                <svg id="ghost-hands" width="112" height="126" viewBox="0 0 200 220" class="absolute inset-0" style="opacity:0; transform: translateY(28px);">
+                    <ellipse cx="66" cy="118" rx="20" ry="16" fill="rgba(238,242,255,0.96)"/>
+                    <ellipse cx="134" cy="118" rx="20" ry="16" fill="rgba(238,242,255,0.96)"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="reveal bubble rounded-2xl px-4 py-2 text-sm text-center mx-auto mb-6" style="width: fit-content;">
+            <span id="bubble-text">Boo! Sign in to come aboard 👻</span>
+        </div>
+
+        <div class="reveal flex flex-col items-center mb-8 text-center">
+            <h1 class="font-display text-2xl font-bold tracking-wide">Ship Management ERP</h1>
+            <p class="text-slate-400 text-sm mt-1">Sign in to access your department dashboard</p>
+        </div>
+
+        {% if form.errors %}
+        <div class="reveal mb-6 px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm text-center">
+            😱 That username or password didn't work — give it another try.
+        </div>
+        {% endif %}
+
+        <!-- YETHE CHUK FIX KELI AHE (action URL updated) -->
+        <form method="post" action="{% url 'login' %}" class="space-y-5">
+            {% csrf_token %}
+
+            <div class="reveal">
+                <label for="id_username" class="block text-sm text-slate-400 mb-2">Username</label>
+                <input type="text" name="username" id="id_username" autocomplete="username" required autofocus
+                    class="input-field w-full rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500"
+                    placeholder="Enter your username">
+            </div>
+
+            <div class="reveal">
+                <label for="id_password" class="block text-sm text-slate-400 mb-2">Password</label>
+                <input type="password" name="password" id="id_password" autocomplete="current-password" required
+                    class="input-field w-full rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500"
+                    placeholder="Enter your password">
+            </div>
+
+            <input type="hidden" name="next" value="{{ next }}">
+
+            <button type="submit" class="btn-login reveal w-full rounded-xl py-3 font-semibold mt-2">
+                Sign In
+            </button>
+        </form>
+
+        <p class="reveal text-center text-xs text-slate-500 mt-8">
+            &copy; <span id="year"></span> Ship Management ERP &middot; Authorized Personnel Only
+        </p>
+    </div>
+
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+
+        // ---------------- Trailing cursor glow ----------------
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        if (!reduceMotion && finePointer) {
+            const glow = document.getElementById('cursor-glow');
+            const setGX = gsap.quickTo(glow, "x", { duration: 0.45, ease: "power3" });
+            const setGY = gsap.quickTo(glow, "y", { duration: 0.45, ease: "power3" });
+            window.addEventListener('mousemove', (e) => {
+                setGX(e.clientX); setGY(e.clientY);
+                gsap.to(glow, { opacity: 1, duration: 0.25 });
+            });
+            document.addEventListener('mouseleave', () => gsap.to(glow, { opacity: 0, duration: 0.3 }));
+            document.querySelectorAll('input, button, .login-card').forEach(el => {
+                el.addEventListener('mouseenter', () => glow.classList.add('grow'));
+                el.addEventListener('mouseleave', () => glow.classList.remove('grow'));
+            });
+            document.addEventListener('mousedown', (e) => {
+                const r = document.createElement('div');
+                r.className = 'click-ripple';
+                r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px';
+                document.body.appendChild(r);
+                gsap.to(r, { scale: 2.4, opacity: 0, duration: 0.55, ease: "power2.out", onComplete: () => r.remove() });
+            });
+        }
+
+        // ---------------- Starfield ----------------
+        const starsWrap = document.getElementById('stars-wrap');
+        for (let i = 0; i < 70; i++) {
+            const s = document.createElement('div');
+            s.className = 'star';
+            const size = 1 + Math.random() * 2;
+            s.style.width = size + 'px';
+            s.style.height = size + 'px';
+            s.style.left = Math.random() * 100 + '%';
+            s.style.top = Math.random() * 65 + '%';
+            s.style.opacity = (0.15 + Math.random() * 0.5).toFixed(2);
+            starsWrap.appendChild(s);
+            gsap.to(s, {
+                opacity: 0.05, duration: 1.5 + Math.random() * 3, repeat: -1, yoyo: true,
+                delay: Math.random() * 4, ease: "sine.inOut"
+            });
+        }
+        // occasional shooting star
+        function shootingStar(){
+            const st = document.createElement('div');
+            st.style.position = 'absolute';
+            st.style.width = '2px'; st.style.height = '2px';
+            st.style.background = '#fff'; st.style.borderRadius = '50%';
+            st.style.boxShadow = '0 0 6px 2px rgba(255,255,255,0.8)';
+            const top = 5 + Math.random() * 30;
+            const left = 10 + Math.random() * 60;
+            st.style.top = top + '%'; st.style.left = left + '%';
+            starsWrap.appendChild(st);
+            gsap.to(st, {
+                x: 180, y: 90, opacity: 0, duration: 0.9, ease: "power1.in",
+                onComplete: () => st.remove()
+            });
+            gsap.delayedCall(6 + Math.random() * 10, shootingStar);
+        }
+        gsap.delayedCall(4, shootingStar);
+
+        // ---------------- Fireflies over the water ----------------
+        const fireWrap = document.getElementById('fireflies-wrap');
+        for (let i = 0; i < 10; i++) {
+            const f = document.createElement('div');
+            f.className = 'firefly';
+            const size = 3 + Math.random() * 3;
+            f.style.width = size + 'px'; f.style.height = size + 'px';
+            f.style.left = (5 + Math.random() * 90) + '%';
+            f.style.top = (65 + Math.random() * 28) + '%';
+            fireWrap.appendChild(f);
+            gsap.to(f, {
+                x: () => gsap.utils.random(-20, 20), y: () => gsap.utils.random(-14, 14),
+                opacity: () => gsap.utils.random(0.2, 0.9),
+                duration: 3 + Math.random() * 3, repeat: -1, yoyo: true, ease: "sine.inOut",
+                delay: Math.random() * 3
+            });
+        }
+        gsap.to(["#lantern-1", "#lantern-2"], {
+            y: -10, opacity: 0.4, duration: 2.4, repeat: -1, yoyo: true, ease: "sine.inOut", stagger: 0.6
+        });
+
+        // ---------------- Moon glow pulse + clouds drifting ----------------
+        gsap.to("#moon", { boxShadow: "0 0 80px 30px rgba(246,230,196,0.28)", duration: 4, repeat: -1, yoyo: true, ease: "sine.inOut" });
+        gsap.to("#cloud-1", { x: "160vw", duration: 90, repeat: -1, ease: "none" });
+        gsap.to("#cloud-2", { x: "160vw", duration: 130, repeat: -1, ease: "none", delay: 12 });
+
+        // ---------------- Ship rocking on the waves ----------------
+        gsap.to("#ship", { rotation: 1.6, y: -4, duration: 4, repeat: -1, yoyo: true, ease: "sine.inOut" });
+        gsap.to("#wave", { x: -40, duration: 3.5, repeat: -1, yoyo: true, ease: "sine.inOut" });
+
+        // ---------------- Floating background ghosts ----------------
+        gsap.to("#gf-1", { y: -18, x: 6, rotation: 3, duration: 5, repeat: -1, yoyo: true, ease: "sine.inOut" });
+        gsap.to("#gf-2", { y: -12, x: -5, rotation: -3, duration: 4.2, repeat: -1, yoyo: true, ease: "sine.inOut", delay: 0.5 });
+        gsap.to("#gf-3", { y: -16, x: -6, rotation: 3, duration: 4.7, repeat: -1, yoyo: true, ease: "sine.inOut", delay: 0.3 });
+
+        // ---------------- Bats flying across ----------------
+        function flyBat(id, topRange, duration){
+            const bat = document.getElementById(id);
+            gsap.set(bat, { left: '-5%', top: topRange + '%' });
+            const flap = gsap.to(bat.querySelectorAll('.wing-l'), { scaleX: 0.4, duration: 0.15, repeat: -1, yoyo: true, ease: "sine.inOut" });
+            gsap.to(bat.querySelectorAll('.wing-r'), { scaleX: 0.4, duration: 0.15, repeat: -1, yoyo: true, ease: "sine.inOut" });
+            gsap.to(bat, {
+                left: '110%', duration: duration, ease: "power1.inOut",
+                y: "-=30", repeat: -1,
+                onRepeat: () => { gsap.set(bat, { top: (topRange + gsap.utils.random(-6,6)) + '%' }); }
+            });
+        }
+        flyBat('bat-1', 18, 14);
+        flyBat('bat-2', 34, 19);
+
+        // ---------------- Mouse parallax across depth layers ----------------
+        const parallaxTargets = [
+            { sel: '#moon', amt: 10 },
+            { sel: '#ship', amt: 16 },
+            { sel: '#gf-1, #gf-3', amt: 26 },
+            { sel: '#gf-2', amt: 18 },
+        ];
+        const qx = {}, qy = {};
+        parallaxTargets.forEach(t => {
+            qx[t.sel] = gsap.quickTo(t.sel, "x", { duration: 0.8, ease: "power2.out" });
+            qy[t.sel] = gsap.quickTo(t.sel, "y", { duration: 0.8, ease: "power2.out" });
+        });
+        window.addEventListener('mousemove', (e) => {
+            const nx = (e.clientX / window.innerWidth - 0.5);
+            const ny = (e.clientY / window.innerHeight - 0.5);
+            parallaxTargets.forEach(t => {
+                qx[t.sel](nx * t.amt);
+                qy[t.sel](ny * t.amt * 0.6);
+            });
+        });
+
+        // ---------------- Card + content entrance ----------------
+        const tl = gsap.timeline();
+        tl.from(".login-card", { opacity: 0, y: 40, scale: 0.96, duration: 0.9, ease: "power3.out" })
+          .from("#ghost-small", { opacity: 0, y: 20, duration: 0.6, ease: "back.out(1.7)" }, "-=0.5")
+          .from("#ghost-main", { opacity: 0, y: 24, duration: 0.6, ease: "back.out(1.7)" }, "-=0.45")
+          .from(".reveal", { opacity: 0, y: 16, duration: 0.6, stagger: 0.08, ease: "power3.out" }, "-=0.3");
+
+        gsap.to("#ghost-main", { y: -8, duration: 2.6, repeat: -1, yoyo: true, ease: "sine.inOut", delay: 1.2 });
+        gsap.to("#ghost-small", { y: -10, rotation: 4, duration: 3.2, repeat: -1, yoyo: true, ease: "sine.inOut", delay: 1.4 });
+
+        // ---------------- Blinking eyes ----------------
+        function blink(){
+            gsap.to(["#eye-l", "#eye-r"], {
+                scaleY: 0.1, duration: 0.08, transformOrigin: "center",
+                yoyo: true, repeat: 1,
+                onComplete: () => { gsap.delayedCall(2 + Math.random() * 3, blink); }
+            });
+        }
+        gsap.delayedCall(2, blink);
+
+        // ---------------- Field interactions ----------------
+        const bubbleText = document.getElementById('bubble-text');
+        const usernameField = document.getElementById('id_username');
+        const passwordField = document.getElementById('id_password');
+        const hands = document.getElementById('ghost-hands');
+        const mouth = document.getElementById('mouth');
+
+        usernameField.addEventListener('focus', () => {
+            bubbleText.textContent = "Who goes there? 🔦";
+            gsap.to("#ghost-main", { rotation: -4, duration: 0.4, ease: "power2.out" });
+        });
+        usernameField.addEventListener('blur', () => {
+            gsap.to("#ghost-main", { rotation: 0, duration: 0.4, ease: "power2.out" });
+        });
+
+        passwordField.addEventListener('focus', () => {
+            bubbleText.textContent = "I won't peek, promise! 🙈";
+            gsap.to(hands, { opacity: 1, y: 0, duration: 0.35, ease: "back.out(2)" });
+            gsap.to(mouth, { attr: { d: "M90,144 Q100,138 110,144" }, duration: 0.3 });
+        });
+        passwordField.addEventListener('blur', () => {
+            bubbleText.textContent = "Boo! Sign in to come aboard 👻";
+            gsap.to(hands, { opacity: 0, y: 28, duration: 0.35, ease: "power2.in" });
+            gsap.to(mouth, { attr: { d: "M88,140 Q100,152 112,140" }, duration: 0.3 });
+        });
+
+        document.querySelector('form').addEventListener('submit', () => {
+            bubbleText.textContent = "Off we sail! ⚓";
+            gsap.to("#ghost-main", { y: -18, duration: 0.4, ease: "power2.out" });
+            gsap.to("#ghost-small", { y: -14, x: 6, duration: 0.4, ease: "power2.out" });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ form_title }} | HR — Ship Management ERP</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+    <style>
+        :root {
+            --bg: #0a1420;
+            --bg-2: #0d1b2a;
+            --grid: rgba(201, 168, 105, 0.05);
+            --ink: #c9a869;
+            --ink-soft: rgba(201, 168, 105, 0.18);
+            --text: #d7dde5;
+            --text-dim: #8a9bb0;
+            --card: rgba(13,27,42,0.92);
+            --card-2: rgba(10,20,32,0.96);
+        }
+        html[data-theme="day"] {
+            --bg: #eef1f5;
+            --bg-2: #e4e9f0;
+            --grid: rgba(80, 60, 20, 0.05);
+            --ink: #8a6b2f;
+            --ink-soft: rgba(138, 107, 47, 0.2);
+            --text: #1f2a37;
+            --text-dim: #64748b;
+            --card: rgba(255,255,255,0.75);
+            --card-2: rgba(255,255,255,0.9);
+        }
+
+        body {
+            background-color: var(--bg);
+            background-image:
+                linear-gradient(var(--grid) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+            background-size: 34px 34px;
+            animation: driftGrid 60s linear infinite;
+            cursor: none;
+            color: var(--text);
+            transition: background-color 0.4s ease, color 0.4s ease;
+        }
+        @keyframes driftGrid {
+            from { background-position: 0 0, 0 0; }
+            to { background-position: 340px 340px, 340px 340px; }
+        }
+
+        #custom-cursor {
+            position: fixed; top: 0; left: 0;
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--ink);
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 0 1px var(--ink-soft), 0 0 14px var(--ink-soft);
+        }
+        #custom-cursor::after {
+            content: '';
+            position: absolute; top: 50%; left: 50%;
+            width: 26px; height: 26px;
+            border: 1px solid var(--ink-soft);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: all 0.15s ease;
+        }
+        #custom-cursor.grow::after { width: 44px; height: 44px; border-color: var(--ink); }
+
+        .manifest-card {
+            background: linear-gradient(180deg, var(--card), var(--card-2));
+            border: 1px solid var(--ink-soft);
+            position: relative;
+        }
+        .corner-tick { position: absolute; width: 14px; height: 14px; border-color: var(--ink); opacity: 0.5; }
+        .corner-tick.tl { top: 8px; left: 8px; border-top: 2px solid; border-left: 2px solid; }
+        .corner-tick.tr { top: 8px; right: 8px; border-top: 2px solid; border-right: 2px solid; }
+        .corner-tick.bl { bottom: 8px; left: 8px; border-bottom: 2px solid; border-left: 2px solid; }
+        .corner-tick.br { bottom: 8px; right: 8px; border-bottom: 2px solid; border-right: 2px solid; }
+
+        label { display:block; font-size:0.7rem; letter-spacing:0.08em; text-transform:uppercase; color: var(--text-dim); margin-bottom:0.4rem; font-family: 'Courier New', monospace; }
+        .field-group { margin-bottom: 1.4rem; }
+        .errorlist { list-style:none; padding:0; margin:0.4rem 0 0; color:#f87171; font-size:0.78rem; font-family: 'Courier New', monospace; }
+
+        select, input, textarea {
+            color: var(--text) !important;
+            background: var(--bg-2) !important;
+            border-color: var(--ink-soft) !important;
+        }
+        select:focus, input:focus, textarea:focus {
+            border-color: var(--ink) !important;
+        }
+
+        .btn-stamp { background: var(--ink); color: var(--bg); transition: all 0.25s ease; letter-spacing: 0.05em; }
+        .btn-stamp:hover { filter: brightness(1.1); box-shadow: 0 0 25px var(--ink-soft); }
+        .btn-void { border-color: var(--ink-soft); color: var(--text-dim); }
+        .btn-void:hover { background: rgba(120,120,120,0.06); }
+
+        /* Theme toggle switch */
+        .theme-toggle {
+            width: 46px; height: 24px; border-radius: 999px;
+            border: 1px solid var(--ink-soft);
+            position: relative; cursor: pointer;
+            background: transparent;
+        }
+        .theme-toggle .knob {
+            position: absolute; top: 2px; left: 2px;
+            width: 18px; height: 18px; border-radius: 50%;
+            background: var(--ink);
+            transition: transform 0.3s ease;
+        }
+        html[data-theme="day"] .theme-toggle .knob { transform: translateX(22px); }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-thumb { background: var(--ink-soft); border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <div id="custom-cursor"></div>
+
+    <nav class="flex items-center justify-between px-8 py-5 border-b" style="border-color: var(--ink-soft);">
+        <div class="flex items-center gap-3">
+            <!-- Unique hand-built anchor/compass mark -->
+            <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+                <circle cx="20" cy="20" r="18" stroke="var(--ink)" stroke-width="1" opacity="0.5"/>
+                <path d="M20 8V32M13 26C13 26 15 30 20 30C25 30 27 26 27 26" stroke="var(--ink)" stroke-width="1.4" stroke-linecap="round"/>
+                <circle cx="20" cy="11" r="2.2" stroke="var(--ink)" stroke-width="1.2"/>
+                <path d="M14 16H26" stroke="var(--ink)" stroke-width="1" opacity="0.6"/>
+            </svg>
+            <span class="text-base font-semibold tracking-widest uppercase" style="color: var(--text);">Personnel Office</span>
+        </div>
+        <div class="flex items-center gap-4">
+            <button id="theme-toggle" class="theme-toggle" title="Toggle day / night">
+                <span class="knob"></span>
+            </button>
+            <a href="{% url 'hr:dashboard' %}" class="text-xs hover:opacity-80 transition-opacity font-mono uppercase tracking-wide" style="color: var(--text-dim);">
+                &larr; Back to overview
+            </a>
+        </div>
+    </nav>
+
+    <main class="px-6 py-14 max-w-2xl mx-auto">
+
+        <div class="reveal mb-8">
+            <p class="text-xs font-mono uppercase tracking-[0.2em] mb-2" style="color: var(--ink);">Form Entry</p>
+            <h1 class="text-2xl font-bold">{{ form_title }}</h1>
+            <p class="mt-1 text-sm" style="color: var(--text-dim);">{{ form_subtitle }}</p>
+            {% if employee %}
+            <div class="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded border text-xs font-mono" style="border-color: var(--ink-soft); color: var(--ink); background: var(--ink-soft);">
+                {{ employee.employee_id }} &middot; {{ employee.full_name }}
+            </div>
+            {% endif %}
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+            <div class="reveal mb-6 px-4 py-3 rounded border border-emerald-600/30 bg-emerald-500/5 text-emerald-400 text-sm font-mono">
+                {{ message }}
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="reveal manifest-card rounded-xl p-8">
+            <span class="corner-tick tl"></span>
+            <span class="corner-tick tr"></span>
+            <span class="corner-tick bl"></span>
+            <span class="corner-tick br"></span>
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                {% for field in form %}
+                <div class="field-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}
+                    <p class="text-xs mt-1 font-mono" style="color: var(--text-dim);">{{ field.help_text }}</p>
+                    {% endif %}
+                    {% if field.errors %}
+                    <ul class="errorlist">
+                        {% for error in field.errors %}<li>// {{ error }}</li>{% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+                {% endfor %}
+
+                {% if form.non_field_errors %}
+                <div class="mb-4 px-4 py-3 rounded border border-rose-600/30 bg-rose-500/5 text-rose-400 text-sm font-mono">
+                    {{ form.non_field_errors }}
+                </div>
+                {% endif %}
+
+                <div class="flex gap-4 mt-8">
+                    <button type="submit" class="btn-stamp flex-1 rounded-lg py-3 font-bold uppercase text-sm tracking-wider">
+                        Save Entry
+                    </button>
+                    <a href="{% url 'hr:dashboard' %}"
+                       class="btn-void flex-1 text-center rounded-lg py-3 font-semibold border transition-all duration-300 text-sm uppercase tracking-wider">
+                        Discard
+                    </a>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        // Custom cursor
+        const cursor = document.getElementById('custom-cursor');
+        window.addEventListener('mousemove', (e) => {
+            gsap.to(cursor, { x: e.clientX, y: e.clientY, duration: 0.1, ease: "power2.out" });
+        });
+        document.querySelectorAll('a, button, input, select, textarea').forEach(el => {
+            el.addEventListener('mouseenter', () => cursor.classList.add('grow'));
+            el.addEventListener('mouseleave', () => cursor.classList.remove('grow'));
+        });
+
+        gsap.from(".reveal", { opacity: 0, y: 22, duration: 0.7, stagger: 0.1, ease: "power3.out" });
+
+        // Day / Night toggle, remembered per browser
+        const root = document.documentElement;
+        const toggleBtn = document.getElementById('theme-toggle');
+        const saved = localStorage.getItem('hr-theme');
+        if (saved) root.setAttribute('data-theme', saved);
+
+        toggleBtn.addEventListener('click', () => {
+            const current = root.getAttribute('data-theme');
+            const next = current === 'day' ? 'night' : 'day';
+            root.setAttribute('data-theme', next);
+            localStorage.setItem('hr-theme', next);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard Hub | Ship Management ERP</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' };
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root{
+            --bg-night: #050813;
+            --bg-day: #cfe9fb;
+            --ink-night: #eef2fb;
+            --sub-night: #8b93ad;
+            --ink-day: #0e2136;
+            --sub-day: #4d6579;
+            --line-night: rgba(255,255,255,0.09);
+            --line-day: rgba(15,40,70,0.10);
+            --card-night: rgba(255,255,255,0.035);
+            --card-day: #ffffff;
+        }
+        html, body{ height:100%; }
+        body{
+            font-family:'Inter', sans-serif;
+            min-height:100vh; position:relative; overflow-x:hidden;
+            color: var(--ink-night);
+            transition: color .6s ease;
+        }
+        html:not(.dark) body{ color: var(--ink-day); }
+        .font-display{ font-family:'Space Grotesk', sans-serif; }
+
+        @media (prefers-reduced-motion: reduce){ *{ animation:none !important; transition:none !important; } }
+
+        /* --- trailing cursor glow (desktop pointers only, real cursor stays visible) --- */
+        #cursor-glow{
+            position: fixed; top:0; left:0; width:24px; height:24px; margin:-12px 0 0 -12px;
+            border-radius:50%; border:1.5px solid #7dd3c0; pointer-events:none; z-index:9999;
+            opacity:0; mix-blend-mode:screen;
+            transition: opacity .3s ease, width .25s ease, height .25s ease, margin .25s ease, background .25s ease;
+        }
+        #cursor-glow.grow{ width:46px; height:46px; margin:-23px 0 0 -23px; background: rgba(125,211,192,0.16); }
+        .click-ripple{
+            position: fixed; width:12px; height:12px; margin:-6px 0 0 -6px; border-radius:50%;
+            background: #7dd3c0; pointer-events:none; z-index:9998; opacity:.55;
+        }
+        @media (hover:none), (pointer:coarse){ #cursor-glow{ display:none; } }
+
+        /* ================= Unique animated maritime background ================= */
+        #bg-scene{
+            position: fixed; inset:0; z-index:-1; overflow:hidden;
+            background: linear-gradient(180deg, #04060e 0%, #070c1c 40%, #0a1226 70%, #050813 100%);
+            transition: background 1s ease;
+        }
+        html:not(.dark) #bg-scene{
+            background: linear-gradient(180deg, #a9def0 0%, #cdeafb 40%, #eaf6fd 75%, #f5fbfe 100%);
+        }
+        .celestial{
+            position:absolute; left:14%; top:13%; width:100px; height:100px; border-radius:50%;
+            transition: opacity 1.1s ease, transform 1.1s ease;
+        }
+        #sun{
+            background: radial-gradient(circle at 35% 30%, #fff8dd, #ffd45e 55%, #ff9f43 100%);
+            box-shadow: 0 0 70px 26px rgba(255,196,80,0.35);
+            opacity:0; transform: translateY(50px) scale(0.85);
+        }
+        #moon{
+            background: radial-gradient(circle at 35% 30%, #fff9ec, #f3e6c4 55%, #d9c896 100%);
+            box-shadow: 0 0 60px 22px rgba(246,230,196,0.2);
+            opacity:1; transform: translateY(0) scale(1);
+        }
+        html:not(.dark) #sun{ opacity:1; transform: translateY(0) scale(1); }
+        html:not(.dark) #moon{ opacity:0; transform: translateY(-50px) scale(0.85); }
+        .sun-ray{ position:absolute; inset:-30px; }
+        .crater{ position:absolute; border-radius:50%; background: rgba(180,165,120,0.35); }
+
+        .cloud{ position:absolute; opacity:0.55; }
+        html.dark .cloud{ opacity: 0.18; }
+
+        .star{ position:absolute; border-radius:50%; background:#fff; transition: opacity .8s ease; }
+        html:not(.dark) .star{ opacity:0 !important; }
+
+        .bird{ position:absolute; opacity:0; transition: opacity .8s ease; }
+        html:not(.dark) .bird{ opacity:0.7; }
+
+        .sea{ position:absolute; left:0; right:0; bottom:0; height:30%;
+            background: linear-gradient(180deg, rgba(10,30,55,0.15), rgba(3,9,20,0.92));
+            transition: background 1s ease;
+        }
+        html:not(.dark) .sea{ background: linear-gradient(180deg, rgba(120,190,230,0.25), rgba(30,90,140,0.55)); }
+
+        .buoy{ position:absolute; }
+
+        /* ================= Surfaces ================= */
+        .surface{ background: var(--card-night); border: 1px solid var(--line-night); backdrop-filter: blur(10px); transition: background .5s ease, border-color .5s ease; }
+        html:not(.dark) .surface{ background: var(--card-day); border: 1px solid var(--line-day); box-shadow: 0 10px 30px -12px rgba(15,40,70,0.14); }
+
+        .navbar{ background: rgba(5,8,19,0.55); border-bottom: 1px solid var(--line-night); backdrop-filter: blur(14px); transition: background .5s ease, border-color .5s ease; }
+        html:not(.dark) .navbar{ background: rgba(255,255,255,0.6); border-bottom: 1px solid var(--line-day); }
+
+        .muted{ color: var(--sub-night); transition: color .5s ease; }
+        html:not(.dark) .muted{ color: var(--sub-day); }
+
+        /* ================= Day / Night toggle ================= */
+        .toggle{ width:60px; height:32px; border-radius:999px; position:relative; cursor:pointer;
+            background: linear-gradient(90deg, #0b1330, #16213f); border:1px solid var(--line-night); overflow:hidden;
+            transition: background .6s ease; flex-shrink:0; }
+        html:not(.dark) .toggle{ background: linear-gradient(90deg, #bfe3fb, #eaf3fb); }
+        .toggle .knob{ position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%;
+            background:#f6e7b0; box-shadow: 0 0 12px 2px rgba(246,231,176,0.5);
+            display:flex; align-items:center; justify-content:center; transition: left .4s cubic-bezier(.4,1.6,.4,1), background .4s ease; }
+        html:not(.dark) .toggle .knob{ left:33px; background:#fbbf24; box-shadow: 0 0 14px 3px rgba(251,191,36,0.55); }
+        .toggle .tstars{ position:absolute; inset:0; opacity:1; transition: opacity .4s ease; }
+        html:not(.dark) .toggle .tstars{ opacity:0; }
+
+        /* ================= Bento grid (mobile-first, responsive) ================= */
+        .bento{ display:grid; grid-template-columns: 1fr; gap: 1rem; }
+        @media (min-width: 640px){ .bento{ grid-template-columns: repeat(2, 1fr); gap: 1.1rem; } }
+        @media (min-width: 900px){
+            .bento{
+                grid-template-columns: repeat(3, 1fr);
+                grid-auto-rows: minmax(120px, auto);
+                grid-template-areas:
+                    "hr hr crew"
+                    "recep bdm crew"
+                    "accounts admin admin";
+            }
+            .area-hr{ grid-area: hr; } .area-crew{ grid-area: crew; } .area-recep{ grid-area: recep; }
+            .area-bdm{ grid-area: bdm; } .area-accounts{ grid-area: accounts; } .area-admin{ grid-area: admin; }
+        }
+
+        .dept-card{ position:relative; border-radius:22px; padding: 1.4rem; display:flex; flex-direction:column; justify-content:space-between;
+            overflow:hidden; transition: transform .3s ease, box-shadow .3s ease; }
+        @media (min-width:900px){ .dept-card{ padding: 1.6rem; } }
+        .dept-card:hover{ transform: translateY(-6px) scale(1.01); box-shadow: 0 20px 45px -18px currentColor; }
+        .dept-card::before{
+            content:''; position:absolute; inset:0; opacity:0; background: radial-gradient(circle at 85% 15%, currentColor, transparent 60%);
+            transition: opacity .4s ease; pointer-events:none;
+        }
+        .dept-card:hover::before{ opacity:0.08; }
+        .porthole{ width:50px; height:50px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:1.5px solid currentColor; position:relative; }
+        .porthole::after{ content:''; position:absolute; inset:-6px; border-radius:50%; border:1px solid currentColor; opacity:.25; }
+        .porthole-ring{ position:absolute; inset:-6px; border-radius:50%; border:1px solid currentColor; opacity:0; }
+        .dept-arrow{ transition: transform .25s ease; }
+        .dept-card:hover .dept-arrow{ transform: translate(4px,-4px); }
+
+        .compass{ transform-origin:50% 50%; }
+
+        /* ================= Floating org-chart launcher ================= */
+        .org-launcher{ position:fixed; left:16px; bottom:16px; z-index:40; background: linear-gradient(135deg,#0e7490,#155e75);
+            color:#eafff9; border-radius:999px; padding:.75rem 1.15rem; display:flex; align-items:center; gap:.5rem;
+            font-weight:600; font-size:.85rem; box-shadow: 0 14px 34px -10px rgba(14,116,144,0.55); transition: transform .2s ease; }
+        @media (min-width:640px){ .org-launcher{ left:24px; bottom:24px; padding:.8rem 1.3rem; font-size:.9rem; } }
+        .org-launcher:hover{ transform: translateY(-3px); }
+        .org-launcher .anchor-icon{ transform-origin: 50% 20%; }
+
+        /* ================= Org chart overlay ================= */
+        #org-overlay{ position:fixed; inset:0; z-index:50; display:none;
+            background: linear-gradient(180deg, #08243a, #0a3145 40%, #0d1b2c); overflow:auto; }
+        #org-overlay.open{ display:block; }
+
+        .tree, .tree ul, .tree li{ list-style:none; margin:0; padding:0; position:relative; }
+        .tree{ display:flex; justify-content:center; padding-top: 8px; }
+        .tree ul{ display:flex; padding-top: 30px; position:relative; }
+        .tree li{ flex:1; text-align:center; padding: 30px 10px 0 10px; position:relative; }
+        .tree li::before, .tree li::after{ content:''; position:absolute; top:0; right:50%; width:50%; height:30px; border-top:2px solid rgba(125,211,192,0.45); }
+        .tree li::after{ right:auto; left:50%; border-left:2px solid rgba(125,211,192,0.45); }
+        .tree li:only-child::after, .tree li:only-child::before{ display:none; }
+        .tree li:only-child{ padding-top:0; }
+        .tree li:first-child::before, .tree li:last-child::after{ border:0 none; }
+        .tree li:last-child::before{ border-right:2px solid rgba(125,211,192,0.45); border-radius:0 6px 0 0; }
+        .tree li:first-child::after{ border-radius:6px 0 0 0; }
+        .tree ul ul::before{ content:''; position:absolute; top:0; left:50%; width:0; height:30px; border-left:2px solid rgba(125,211,192,0.45); }
+
+        .node{ display:inline-flex; flex-direction:column; align-items:center; gap:.3rem; background: rgba(255,255,255,0.05);
+            border:1px solid rgba(255,255,255,0.12); border-radius:14px; padding:.75rem .85rem; min-width:135px;
+            backdrop-filter: blur(6px); transition: transform .2s ease, background .2s ease; }
+        .node:hover{ transform: translateY(-3px) scale(1.03); background: rgba(255,255,255,0.09); }
+        .avatar{ width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.75rem; font-weight:700; color:#04140f; }
+        .role-pill{ font-size:.6rem; font-weight:700; letter-spacing:.03em; padding:.15rem .5rem; border-radius:999px; }
+        .dept-header{ font-size:.65rem; font-weight:700; letter-spacing:.06em; padding:.35rem .85rem; border-radius:999px; display:inline-block; }
+    </style>
+</head>
+<body>
+
+    <div id="cursor-glow" aria-hidden="true"></div>
+
+    <!-- ================= Unique animated maritime background ================= -->
+    <div id="bg-scene" aria-hidden="true">
+        <div id="stars-wrap"></div>
+
+        <div id="cloud-1" class="cloud"><svg width="220" height="60" viewBox="0 0 220 60"><ellipse cx="50" cy="35" rx="50" ry="20" fill="#fff"/><ellipse cx="120" cy="26" rx="60" ry="24" fill="#fff"/><ellipse cx="180" cy="36" rx="42" ry="18" fill="#fff"/></svg></div>
+        <div id="cloud-2" class="cloud"><svg width="180" height="50" viewBox="0 0 180 50"><ellipse cx="40" cy="30" rx="40" ry="16" fill="#fff"/><ellipse cx="100" cy="22" rx="48" ry="20" fill="#fff"/><ellipse cx="150" cy="30" rx="34" ry="14" fill="#fff"/></svg></div>
+
+        <div id="sun" class="celestial">
+            <svg class="sun-ray" id="sun-rays" width="160" height="160" viewBox="0 0 160 160">
+                <g stroke="#ffcf6b" stroke-width="2.5" stroke-linecap="round" opacity="0.7">
+                    <line x1="80" y1="4" x2="80" y2="20"/><line x1="80" y1="140" x2="80" y2="156"/>
+                    <line x1="4" y1="80" x2="20" y2="80"/><line x1="140" y1="80" x2="156" y2="80"/>
+                    <line x1="24" y1="24" x2="36" y2="36"/><line x1="124" y1="124" x2="136" y2="136"/>
+                    <line x1="124" y1="24" x2="136" y2="36" transform="rotate(0)"/><line x1="24" y1="124" x2="36" y2="136"/>
+                </g>
+            </svg>
+        </div>
+        <div id="moon" class="celestial">
+            <div class="crater" style="width:14px; height:14px; top:20px; left:22px;"></div>
+            <div class="crater" style="width:9px; height:9px; top:44px; left:52px;"></div>
+            <div class="crater" style="width:7px; height:7px; top:60px; left:24px;"></div>
+        </div>
+
+        <svg id="bird-1" class="bird" width="26" height="12" viewBox="0 0 26 12"><path d="M0,8 Q6,0 13,7 Q20,0 26,8" stroke="#0e2136" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+        <svg id="bird-2" class="bird" width="20" height="10" viewBox="0 0 26 12"><path d="M0,8 Q6,0 13,7 Q20,0 26,8" stroke="#0e2136" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+
+        <div class="sea">
+            <svg id="wave-bg" width="100%" height="50" viewBox="0 0 1440 50" preserveAspectRatio="none" style="position:absolute; top:-6px; left:0; opacity:.5;">
+                <path d="M0,25 Q120,8 240,25 T480,25 T720,25 T960,25 T1200,25 T1440,25 V50 H0 Z" fill="#0a1a30"/>
+            </svg>
+        </div>
+
+        <svg id="ship-bg" width="200" height="150" viewBox="0 0 200 150" style="position:absolute; bottom:22%; opacity:0.85; transform-origin:50% 100%;">
+            <path d="M20,110 L180,110 L162,135 L38,135 Z" fill="#0a1428"/>
+            <path d="M95,110 L95,20" stroke="#0a1428" stroke-width="4"/>
+            <path d="M95,32 C130,36 142,62 142,90 L95,90 Z" fill="#0f1c38" opacity="0.95"/>
+            <path d="M95,44 C68,48 58,68 58,90 L95,90 Z" fill="#0a1428" opacity="0.95"/>
+        </svg>
+
+        <svg class="buoy" id="buoy-bg" width="26" height="34" viewBox="0 0 26 34" style="bottom:22%;">
+            <path d="M13,2 L18,10 L8,10 Z" fill="#ef4444"/>
+            <rect x="8" y="10" width="10" height="16" rx="3" fill="#fff"/>
+            <rect x="8" y="10" width="10" height="5" fill="#ef4444"/>
+        </svg>
+    </div>
+
+    <!-- ================= Navbar ================= -->
+    <nav class="navbar sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <svg id="compass-logo" class="compass" width="32" height="32" viewBox="0 0 40 40">
+                    <circle cx="20" cy="20" r="17" stroke="#38bdf8" stroke-width="1.6" fill="none"/>
+                    <path d="M20 8 L23 20 L20 32 L17 20 Z" fill="#38bdf8" opacity="0.9"/>
+                    <circle cx="20" cy="20" r="2.4" fill="#0b1330"/>
+                </svg>
+                <div>
+                    <h1 class="font-display text-base sm:text-lg font-bold leading-tight">Ship Management ERP</h1>
+                    <p class="muted text-xs">Hub &middot; Welcome, {{ request.user.username }}</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 sm:gap-4">
+                <button id="theme-toggle" class="toggle" aria-label="Toggle day and night mode" type="button">
+                    <svg class="tstars" width="60" height="32" viewBox="0 0 60 32">
+                        <circle cx="10" cy="9" r="1" fill="#fff" opacity="0.8"/><circle cx="18" cy="16" r="0.8" fill="#fff" opacity="0.6"/>
+                        <circle cx="9" cy="22" r="0.7" fill="#fff" opacity="0.5"/><circle cx="22" cy="24" r="1" fill="#fff" opacity="0.7"/>
+                    </svg>
+                    <span class="knob"></span>
+                </button>
+
+                <form action="{% url 'logout' %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="bg-rose-600 hover:bg-rose-700 px-3 sm:px-4 py-2 rounded-lg text-sm font-semibold transition text-white">Logout</button>
+                </form>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ================= Main hub ================= -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        <div class="mb-6 sm:mb-8">
+            <p class="muted text-sm tracking-wide uppercase">Fleet Operations</p>
+            <h2 class="font-display font-bold mt-1" style="font-size: clamp(1.3rem, 1rem + 1.4vw, 1.7rem);">Select a department to proceed</h2>
+        </div>
+
+        <div class="bento">
+            <a href="/hr/" class="dept-card surface area-hr" style="color:#fb7185;">
+                <div class="flex items-start justify-between">
+                    <div class="porthole"><div class="porthole-ring pulse-ring"></div>
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="17" cy="9" r="2.4" stroke="currentColor" stroke-width="1.6"/><path d="M14.5 20c.3-2.6 2-4.6 4.3-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                    </div>
+                    <svg class="dept-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M7 17L17 7M17 7H9M17 7V15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <div class="mt-5 sm:mt-6">
+                    <h3 class="font-display text-lg sm:text-xl font-bold" style="color:inherit;">HR Department</h3>
+                    <p class="muted text-sm mt-1 max-w-xs">Manage employees, automated IDs, and job postings.</p>
+                </div>
+            </a>
+
+            <a href="/crewing/dashboard/" class="dept-card surface area-crew" style="color:#2dd4bf;">
+                <div class="porthole"><div class="porthole-ring pulse-ring"></div>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3v4M9 5h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="10" r="2.3" stroke="currentColor" stroke-width="1.6"/><path d="M12 12.3V20M4 20c2 1.4 4 1.4 6 0s4-1.4 6 0 4 1.4 6 0M6 15l-2 5M18 15l2 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <div class="mt-5 sm:mt-6 flex-1 flex flex-col justify-end">
+                    <h3 class="font-display text-lg sm:text-xl font-bold" style="color:inherit;">Crewing</h3>
+                    <p class="muted text-sm mt-1">Vessel requirements, CV screening &amp; onboarding pipeline.</p>
+                    <svg class="dept-arrow mt-4" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M7 17L17 7M17 7H9M17 7V15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+            </a>
+
+            <a href="/reception/dashboard/" class="dept-card surface area-recep" style="color:#fbbf24;">
+                <div class="porthole"><div class="porthole-ring pulse-ring"></div>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12 12V6M9 6h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="4" r="1.3" fill="currentColor"/></svg>
+                </div>
+                <div class="mt-4 sm:mt-5">
+                    <h3 class="font-display text-base sm:text-lg font-bold" style="color:inherit;">Reception / Front Desk</h3>
+                    <p class="muted text-xs mt-1">Visitor logs, call records &amp; PPE inventory.</p>
+                </div>
+            </a>
+
+            <a href="/bdm/dashboard/" class="dept-card surface area-bdm" style="color:#a78bfa;">
+                <div class="porthole"><div class="porthole-ring pulse-ring"></div>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 8l2.4 3.6L18 12l-3.6.4L12 16l-2.4-3.6L6 12l3.6-.4L12 8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                </div>
+                <div class="mt-4 sm:mt-5">
+                    <h3 class="font-display text-base sm:text-lg font-bold" style="color:inherit;">BDM (Business Dev)</h3>
+                    <p class="muted text-xs mt-1">Country-wise vessel owners, daily calls &amp; appointments.</p>
+                </div>
+            </a>
+
+            <a href="/accounts/dashboard/" class="dept-card surface area-accounts" style="color:#34d399;">
+                <div class="flex items-start justify-between">
+                    <div class="porthole"><div class="porthole-ring pulse-ring"></div>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="8" cy="9" r="4.5" stroke="currentColor" stroke-width="1.6"/><circle cx="15" cy="15" r="4.5" stroke="currentColor" stroke-width="1.6"/></svg>
+                    </div>
+                    <svg class="dept-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M7 17L17 7M17 7H9M17 7V15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <div class="mt-4 sm:mt-5">
+                    <h3 class="font-display text-base sm:text-lg font-bold" style="color:inherit;">Accounts &amp; Vendors</h3>
+                    <p class="muted text-xs mt-1">Vendor management, payment modes &amp; transactions.</p>
+                </div>
+            </a>
+
+            <a href="/admin/" class="dept-card surface area-admin" style="color:#38bdf8;">
+                <div class="flex items-start justify-between">
+                    <div class="porthole"><div class="porthole-ring pulse-ring"></div>
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v6c0 4.5-3 7.7-7 9-4-1.3-7-4.5-7-9V6l7-3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 12l1.8 1.8L15 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </div>
+                    <svg class="dept-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M7 17L17 7M17 7H9M17 7V15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <div class="mt-5 sm:mt-6">
+                    <h3 class="font-display text-lg sm:text-xl font-bold" style="color:inherit;">Admin Control</h3>
+                    <p class="muted text-sm mt-1 max-w-xs">Database management, user groups &amp; permissions.</p>
+                </div>
+            </a>
+        </div>
+    </main>
+
+    <!-- ================= Floating org-chart launcher ================= -->
+    <button id="org-launcher" class="org-launcher" type="button">
+        <svg class="anchor-icon" width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="6" r="3" stroke="currentColor" stroke-width="1.6"/><circle cx="5" cy="18" r="2.6" stroke="currentColor" stroke-width="1.6"/><circle cx="19" cy="18" r="2.6" stroke="currentColor" stroke-width="1.6"/><path d="M12 9v4M9 15l-2.5 1.5M15 15l2.5 1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span class="hidden xs:inline">Organizational Chart</span>
+        <span class="xs:hidden">Org Chart</span>
+    </button>
+
+    <!-- ================= Org chart overlay ================= -->
+    <div id="org-overlay">
+        <div class="sticky top-0 z-10 bg-[#08243a]/90 backdrop-blur border-b border-white/10 px-4 sm:px-6 py-4 flex items-center justify-between">
+            <div>
+                <h2 class="font-display text-base sm:text-lg font-bold tracking-wide text-white">TEAM HIERARCHY</h2>
+                <p class="text-[10px] sm:text-xs text-cyan-200/70 tracking-widest">OCEANIC STAR SHIPPING PVT LTD &middot; ORGANISATIONAL CHART</p>
+            </div>
+            <button id="org-close" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition" aria-label="Close organizational chart">✕</button>
+        </div>
+
+        <div class="px-4 sm:px-6 py-8 sm:py-10 overflow-x-auto">
+            <ul class="tree" style="min-width: 1150px;">
+                <li>
+                    <div class="node" style="border-color:#f6b350;">
+                        <div class="avatar" style="background:#f6b350;">RK</div>
+                        <span class="font-semibold text-sm text-white">Ram B Keshari</span>
+                        <span class="role-pill" style="background:rgba(246,179,80,0.18); color:#f6b350;">FOUNDER &amp; DIRECTOR</span>
+                    </div>
+
+                    <ul>
+                        <li>
+                            <div class="node" style="border-color:#7dd3c0;">
+                                <div class="avatar" style="background:#7dd3c0;">SG</div>
+                                <span class="font-semibold text-sm text-white">Sheetal S G</span>
+                                <span class="role-pill" style="background:rgba(125,211,192,0.18); color:#7dd3c0;">C.O.O</span>
+                            </div>
+
+                            <ul>
+                                <li>
+                                    <div class="dept-header" style="background:rgba(56,189,248,0.15); color:#38bdf8;">SOURCING / CREWING</div>
+                                    <ul>
+                                        <li>
+                                            <div class="node" style="border-color:#38bdf8;">
+                                                <div class="avatar" style="background:#38bdf8;">NC</div>
+                                                <span class="font-semibold text-xs text-white">Nandini C</span>
+                                                <span class="role-pill" style="background:rgba(56,189,248,0.18); color:#38bdf8;">SOURCING MGR</span>
+                                            </div>
+                                            <ul><li><div class="node" style="border-color:#a7d8f0;"><div class="avatar" style="background:#a7d8f0;">UD</div><span class="font-semibold text-xs text-white">Unnati D</span><span class="role-pill" style="background:rgba(167,216,240,0.18); color:#a7d8f0;">SOURCING OFFICER</span></div></li></ul>
+                                        </li>
+                                        <li>
+                                            <div class="node" style="border-color:#38bdf8;">
+                                                <div class="avatar" style="background:#38bdf8;">PS</div>
+                                                <span class="font-semibold text-xs text-white">Puja Shetty</span>
+                                                <span class="role-pill" style="background:rgba(56,189,248,0.18); color:#38bdf8;">SOURCING MGR</span>
+                                            </div>
+                                            <ul><li><div class="node" style="border-color:#a7d8f0;"><div class="avatar" style="background:#a7d8f0;">MK</div><span class="font-semibold text-xs text-white">Monika K</span><span class="role-pill" style="background:rgba(167,216,240,0.18); color:#a7d8f0;">SOURCING OFFICER</span></div></li></ul>
+                                        </li>
+                                        <li>
+                                            <div class="node" style="border-color:#38bdf8;">
+                                                <div class="avatar" style="background:#38bdf8;">DK</div>
+                                                <span class="font-semibold text-xs text-white">Dipak Keshari</span>
+                                                <span class="role-pill" style="background:rgba(56,189,248,0.18); color:#38bdf8;">SOURCING MGR</span>
+                                            </div>
+                                            <ul><li><div class="node" style="border-color:#a7d8f0;"><div class="avatar" style="background:#a7d8f0;">VD</div><span class="font-semibold text-xs text-white">Vijay Dubey</span><span class="role-pill" style="background:rgba(167,216,240,0.18); color:#a7d8f0;">SOURCING OFFICER</span></div></li></ul>
+                                        </li>
+                                        <li>
+                                            <div class="node" style="border-color:#38bdf8;">
+                                                <div class="avatar" style="background:#38bdf8;">AV</div>
+                                                <span class="font-semibold text-xs text-white">Aditi Verma</span>
+                                                <span class="role-pill" style="background:rgba(56,189,248,0.18); color:#38bdf8;">SOURCING OFFICER</span>
+                                            </div>
+                                            <ul><li><div class="node" style="border-color:#a7d8f0;"><div class="avatar" style="background:#a7d8f0;">HT</div><span class="font-semibold text-xs text-white">Hemangi Thakur</span><span class="role-pill" style="background:rgba(167,216,240,0.18); color:#a7d8f0;">SOURCING OFFICER</span></div></li></ul>
+                                        </li>
+                                    </ul>
+                                </li>
+
+                                <li>
+                                    <div class="dept-header" style="background:rgba(251,191,36,0.15); color:#fbbf24;">DOCUMENTATION</div>
+                                    <ul>
+                                        <li>
+                                            <div class="node" style="border-color:#fbbf24;">
+                                                <div class="avatar" style="background:#fbbf24;">PS</div>
+                                                <span class="font-semibold text-xs text-white">Prashant Sakpal</span>
+                                                <span class="role-pill" style="background:rgba(251,191,36,0.18); color:#fbbf24;">MANAGER - DOCS</span>
+                                            </div>
+                                            <ul><li><div class="node" style="border-color:#fde08a;"><div class="avatar" style="background:#fde08a;">RY</div><span class="font-semibold text-xs text-white">Rahul Yadav</span><span class="role-pill" style="background:rgba(253,224,138,0.18); color:#fde08a;">OFFICER - DOCS</span></div></li></ul>
+                                        </li>
+                                        <li>
+                                            <div class="node" style="border-color:#fbbf24;">
+                                                <div class="avatar" style="background:#fbbf24;">SG</div>
+                                                <span class="font-semibold text-xs text-white">Siddhi G</span>
+                                                <span class="role-pill" style="background:rgba(251,191,36,0.18); color:#fbbf24;">OFFICER - DOCS</span>
+                                            </div>
+                                            <ul><li><div class="node" style="border-color:#fde08a;"><div class="avatar" style="background:#fde08a;">HT</div><span class="font-semibold text-xs text-white">Hemangi Thakur</span><span class="role-pill" style="background:rgba(253,224,138,0.18); color:#fde08a;">OFFICER - DOCS</span></div></li></ul>
+                                        </li>
+                                    </ul>
+                                </li>
+
+                                <li>
+                                    <div class="dept-header" style="background:rgba(167,139,250,0.15); color:#a78bfa;">BUSINESS DEVELOPMENT</div>
+                                    <ul><li><div class="node" style="border-color:#a78bfa;"><div class="avatar" style="background:#a78bfa;">QK</div><span class="font-semibold text-xs text-white">Queeny Kapoor</span><span class="role-pill" style="background:rgba(167,139,250,0.18); color:#a78bfa;">OFFICER - BD</span></div></li></ul>
+                                </li>
+
+                                <li>
+                                    <div class="dept-header" style="background:rgba(244,114,182,0.15); color:#f472b6;">SOCIAL MEDIA</div>
+                                    <ul><li><div class="node" style="border-color:#f472b6;"><div class="avatar" style="background:#f472b6;">JK</div><span class="font-semibold text-xs text-white">Jayash Keshari</span><span class="role-pill" style="background:rgba(244,114,182,0.18); color:#f472b6;">OFFICER - SOCIAL MEDIA</span></div></li></ul>
+                                </li>
+
+                                <li>
+                                    <div class="dept-header" style="background:rgba(148,163,184,0.15); color:#94a3b8;">ADMINISTRATION</div>
+                                    <ul><li><div class="node" style="border-color:#94a3b8;"><div class="avatar" style="background:#94a3b8;">MS</div><span class="font-semibold text-xs text-white">Muskaan Singh</span><span class="role-pill" style="background:rgba(148,163,184,0.18); color:#94a3b8;">OFFICER - ADMIN</span></div></li></ul>
+                                </li>
+                            </ul>
+                        </li>
+
+                        <li>
+                            <div class="node" style="border-color:#34d399;">
+                                <div class="avatar" style="background:#34d399;">AG</div>
+                                <span class="font-semibold text-sm text-white">Akansha Gupta</span>
+                                <span class="role-pill" style="background:rgba(52,211,153,0.18); color:#34d399;">OFFICER ACCOUNTS</span>
+                            </div>
+                        </li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // ================= Trailing cursor glow =================
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        if (!reduceMotion && finePointer) {
+            const glow = document.getElementById('cursor-glow');
+            const setGX = gsap.quickTo(glow, "x", { duration: 0.45, ease: "power3" });
+            const setGY = gsap.quickTo(glow, "y", { duration: 0.45, ease: "power3" });
+            window.addEventListener('mousemove', (e) => {
+                setGX(e.clientX); setGY(e.clientY);
+                gsap.to(glow, { opacity: 1, duration: 0.25 });
+            });
+            document.addEventListener('mouseleave', () => gsap.to(glow, { opacity: 0, duration: 0.3 }));
+            document.querySelectorAll('input, button, a, .dept-card, .node').forEach(el => {
+                el.addEventListener('mouseenter', () => glow.classList.add('grow'));
+                el.addEventListener('mouseleave', () => glow.classList.remove('grow'));
+            });
+            document.addEventListener('mousedown', (e) => {
+                const r = document.createElement('div');
+                r.className = 'click-ripple';
+                r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px';
+                document.body.appendChild(r);
+                gsap.to(r, { scale: 2.4, opacity: 0, duration: 0.55, ease: "power2.out", onComplete: () => r.remove() });
+            });
+        }
+
+        // ================= Theme toggle =================
+        const root = document.documentElement;
+        root.classList.add('dark');
+        const themeToggle = document.getElementById('theme-toggle');
+
+        themeToggle.addEventListener('click', () => {
+            root.classList.toggle('dark');
+            gsap.fromTo(themeToggle.querySelector('.knob'), { scale: 0.65 }, { scale: 1, duration: 0.45, ease: "back.out(3)" });
+            // celestial pop on transition
+            gsap.fromTo(['#sun', '#moon'], { scale: 0.9 }, { scale: 1, duration: 0.9, ease: "power2.out" });
+        });
+
+        // ================= Starfield =================
+        const starsWrap = document.getElementById('stars-wrap');
+        for (let i = 0; i < 60; i++) {
+            const s = document.createElement('div');
+            s.className = 'star';
+            const size = 1 + Math.random() * 2;
+            s.style.width = size + 'px'; s.style.height = size + 'px';
+            s.style.left = Math.random() * 100 + '%';
+            s.style.top = Math.random() * 55 + '%';
+            s.style.opacity = (0.15 + Math.random() * 0.5).toFixed(2);
+            starsWrap.appendChild(s);
+            gsap.to(s, { opacity: 0.05, duration: 1.5 + Math.random() * 3, repeat: -1, yoyo: true, delay: Math.random() * 4, ease: "sine.inOut" });
+        }
+
+        // ================= Sun rays + moon idle motion =================
+        gsap.to("#sun-rays", { rotation: 360, duration: 50, repeat: -1, ease: "none", transformOrigin: "50% 50%" });
+        gsap.to("#sun", { y: -6, duration: 3.4, repeat: -1, yoyo: true, ease: "sine.inOut" });
+        gsap.to("#moon", { y: -8, duration: 4, repeat: -1, yoyo: true, ease: "sine.inOut" });
+
+        // ================= Clouds drifting =================
+        gsap.set("#cloud-1", { left: "-25%", top: "12%" });
+        gsap.set("#cloud-2", { left: "-35%", top: "22%" });
+        gsap.to("#cloud-1", { x: "150vw", duration: 85, repeat: -1, ease: "none" });
+        gsap.to("#cloud-2", { x: "150vw", duration: 120, repeat: -1, ease: "none", delay: 15 });
+
+        // ================= Birds (day) =================
+        function flyBird(id, top, duration, delay){
+            const b = document.getElementById(id);
+            gsap.set(b, { left: '-5%', top: top + '%' });
+            gsap.to(b, { left: '110%', duration, ease: "power1.inOut", repeat: -1, delay,
+                onRepeat: () => gsap.set(b, { top: (top + gsap.utils.random(-4,4)) + '%' }) });
+        }
+        flyBird('bird-1', 20, 16, 2);
+        flyBird('bird-2', 28, 21, 8);
+
+        // ================= Ship rocking + waves + buoy =================
+        gsap.to("#ship-bg", { rotation: 1.4, y: -4, duration: 4, repeat: -1, yoyo: true, ease: "sine.inOut" });
+        gsap.to("#wave-bg", { x: -40, duration: 3.5, repeat: -1, yoyo: true, ease: "sine.inOut" });
+        gsap.to("#buoy-bg", { y: -6, rotation: -4, duration: 2.2, repeat: -1, yoyo: true, ease: "sine.inOut" });
+
+        // ================= Compass logo spin =================
+        gsap.to("#compass-logo", { rotation: 360, duration: 40, repeat: -1, ease: "none", transformOrigin: "50% 50%" });
+
+        // ================= Porthole pulse rings =================
+        document.querySelectorAll('.pulse-ring').forEach((ring, i) => {
+            gsap.to(ring, { scale: 1.35, opacity: 0, duration: 2.2, repeat: -1, ease: "power1.out", delay: i * 0.3,
+                transformOrigin: "50% 50%", startAt: { opacity: 0.5, scale: 1 } });
+        });
+
+        // ================= Entrance animation =================
+        gsap.from(".dept-card", { opacity: 0, y: 22, duration: 0.6, stagger: 0.08, ease: "power3.out", delay: 0.1 });
+        gsap.from("#org-launcher", { opacity: 0, y: 16, duration: 0.5, delay: 0.5, ease: "power2.out" });
+
+        // ================= Mouse parallax for background depth =================
+        const parallax = [
+            { sel: '#sun, #moon', amt: 14 },
+            { sel: '#ship-bg', amt: 10 },
+            { sel: '#cloud-1, #cloud-2', amt: 6 },
+        ];
+        const qx = {}, qy = {};
+        parallax.forEach(t => {
+            qx[t.sel] = gsap.quickTo(t.sel, "x", { duration: 0.9, ease: "power2.out" });
+            qy[t.sel] = gsap.quickTo(t.sel, "y", { duration: 0.9, ease: "power2.out" });
+        });
+        window.addEventListener('mousemove', (e) => {
+            const nx = (e.clientX / window.innerWidth - 0.5);
+            const ny = (e.clientY / window.innerHeight - 0.5);
+            parallax.forEach(t => { qx[t.sel](nx * t.amt); qy[t.sel](ny * t.amt * 0.5); });
+        });
+
+        // ================= Org chart overlay =================
+        const overlay = document.getElementById('org-overlay');
+        document.getElementById('org-launcher').addEventListener('click', () => {
+            overlay.classList.add('open');
+            gsap.fromTo(overlay, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.out" });
+            gsap.from(overlay.querySelectorAll('.node'), { opacity: 0, y: 10, duration: 0.5, stagger: 0.02, ease: "power2.out", delay: 0.1 });
+        });
+        document.getElementById('org-close').addEventListener('click', () => {
+            gsap.to(overlay, { opacity: 0, duration: 0.25, onComplete: () => overlay.classList.remove('open') });
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && overlay.classList.contains('open')) overlay.classList.remove('open');
+        });
+    </script>
+</body>
+</html>

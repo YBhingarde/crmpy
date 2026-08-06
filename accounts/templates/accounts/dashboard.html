@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Accounts Dashboard | Ship Management ERP</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- GSAP for smooth animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+    <style>
+        body {
+            background: radial-gradient(circle at top left, #0f172a, #020617 60%);
+            cursor: none;
+        }
+
+        /* Custom cursor */
+        #custom-cursor {
+            position: fixed;
+            top: 0; left: 0;
+            width: 22px; height: 22px;
+            border-radius: 50%;
+            border: 2px solid #38bdf8;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: width 0.2s, height 0.2s, background 0.2s;
+            mix-blend-mode: difference;
+        }
+        #custom-cursor.grow {
+            width: 40px; height: 40px;
+            background: rgba(56, 189, 248, 0.25);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .glow-hover:hover {
+            box-shadow: 0 0 35px rgba(56, 189, 248, 0.25);
+            border-color: rgba(56, 189, 248, 0.4);
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
+
+        table th, table td {
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen">
+
+    <!-- Custom cursor element -->
+    <div id="custom-cursor"></div>
+
+    <!-- Top Navbar -->
+    <nav class="flex items-center justify-between px-8 py-5 border-b border-white/5">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-lime-500/20 flex items-center justify-center text-lime-400 font-bold">AC</div>
+            <span class="text-lg font-semibold tracking-wide">Accounts &amp; Finance</span>
+        </div>
+        <span class="text-sm text-slate-400 reveal">{{ active_vendors_count }} Active Vendors</span>
+    </nav>
+
+    <main class="px-8 py-10 max-w-7xl mx-auto">
+
+        <div class="reveal mb-10">
+            <h1 class="text-3xl font-bold">Accounts Dashboard</h1>
+            <p class="text-slate-400 mt-1">Vendor management, payment tracking, and financial overview.</p>
+        </div>
+
+        <!-- Financial Metric Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
+
+            <div class="reveal glass-card glow-hover rounded-2xl p-6 transition-all duration-300">
+                <p class="text-slate-400 text-sm uppercase tracking-wider">Total Expenses (Completed)</p>
+                <p class="counter text-3xl font-bold mt-2 text-emerald-400" data-target="{{ completed_total }}">0</p>
+            </div>
+
+            <div class="reveal glass-card glow-hover rounded-2xl p-6 transition-all duration-300">
+                <p class="text-slate-400 text-sm uppercase tracking-wider">Pending Payments</p>
+                <p class="counter text-3xl font-bold mt-2 text-amber-400" data-target="{{ pending_total }}">0</p>
+            </div>
+
+            <div class="reveal glass-card glow-hover rounded-2xl p-6 transition-all duration-300">
+                <p class="text-slate-400 text-sm uppercase tracking-wider">Pending Count</p>
+                <p class="counter text-3xl font-bold mt-2 text-sky-400" data-target="{{ pending_count }}">0</p>
+            </div>
+
+            <div class="reveal glass-card glow-hover rounded-2xl p-6 transition-all duration-300">
+                <p class="text-slate-400 text-sm uppercase tracking-wider">Failed Transactions</p>
+                <p class="counter text-3xl font-bold mt-2 text-rose-400" data-target="{{ failed_count }}">0</p>
+            </div>
+        </div>
+
+        <!-- Vendor List & Recent Transactions -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- Vendor List -->
+            <div class="reveal glass-card rounded-2xl p-6 lg:col-span-1">
+                <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-lime-400"></span> Active Vendors
+                </h2>
+                <ul class="space-y-3 max-h-96 overflow-y-auto">
+                    {% for vendor in active_vendors %}
+                    <li class="bg-white/5 rounded-xl px-4 py-3 hover:bg-white/10 transition-all duration-300">
+                        <p class="font-medium">{{ vendor.vendor_name }}</p>
+                        <p class="text-xs text-slate-400 mt-1">{{ vendor.service_provided }}</p>
+                        {% if vendor.contact_phone %}
+                        <p class="text-xs text-slate-500 mt-1">{{ vendor.contact_phone }}</p>
+                        {% endif %}
+                    </li>
+                    {% empty %}
+                    <li class="text-slate-500 text-sm">No active vendors.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <!-- Recent Transactions Table -->
+            <div class="reveal glass-card rounded-2xl p-6 lg:col-span-2">
+                <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-sky-400"></span> Recent Transactions
+                </h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead>
+                            <tr class="text-slate-400 border-b border-white/10">
+                                <th class="py-2 pr-4">Txn ID</th>
+                                <th class="py-2 pr-4">Reference</th>
+                                <th class="py-2 pr-4">Type</th>
+                                <th class="py-2 pr-4">Amount</th>
+                                <th class="py-2 pr-4">Mode</th>
+                                <th class="py-2 pr-4">Date</th>
+                                <th class="py-2 pr-4">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for txn in recent_transactions %}
+                            <tr class="border-b border-white/5 hover:bg-white/5 transition-all duration-300">
+                                <td class="py-3 pr-4 font-mono text-xs text-slate-300">{{ txn.transaction_id }}</td>
+                                <td class="py-3 pr-4 text-slate-300">{{ txn.reference_id }}</td>
+                                <td class="py-3 pr-4 text-slate-300">{{ txn.get_transaction_type_display }}</td>
+                                <td class="py-3 pr-4 font-semibold">{{ txn.amount }}</td>
+                                <td class="py-3 pr-4 text-slate-400">{{ txn.mode_of_payment|default:"-" }}</td>
+                                <td class="py-3 pr-4 text-slate-400">{{ txn.transaction_date }}</td>
+                                <td class="py-3 pr-4">
+                                    <span class="text-xs px-3 py-1 rounded-full
+                                        {% if txn.status == 'COMPLETED' %}bg-emerald-500/10 text-emerald-300 border border-emerald-500/30
+                                        {% elif txn.status == 'PENDING' %}bg-amber-500/10 text-amber-300 border border-amber-500/30
+                                        {% else %}bg-rose-500/10 text-rose-300 border border-rose-500/30{% endif %}">
+                                        {{ txn.get_status_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="py-6 text-center text-slate-500">No transactions recorded yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ---------------- Custom Cursor ----------------
+        const cursor = document.getElementById('custom-cursor');
+        window.addEventListener('mousemove', (e) => {
+            gsap.to(cursor, { x: e.clientX, y: e.clientY, duration: 0.15, ease: "power2.out" });
+        });
+        document.querySelectorAll('a, button, li, tr').forEach(el => {
+            el.addEventListener('mouseenter', () => cursor.classList.add('grow'));
+            el.addEventListener('mouseleave', () => cursor.classList.remove('grow'));
+        });
+
+        // ---------------- Fade-in reveal on load ----------------
+        gsap.from(".reveal", {
+            opacity: 0,
+            y: 30,
+            duration: 0.8,
+            stagger: 0.1,
+            ease: "power3.out",
+        });
+
+        // ---------------- Animated counters ----------------
+        document.querySelectorAll('.counter').forEach(counter => {
+            const target = parseFloat(counter.dataset.target) || 0;
+            let obj = { val: 0 };
+            gsap.to(obj, {
+                val: target,
+                duration: 1.4,
+                ease: "power2.out",
+                onUpdate: () => counter.textContent = obj.val.toLocaleString(undefined, { maximumFractionDigits: 2 }),
+            });
+        });
+    </script>
+</body>
+</html>

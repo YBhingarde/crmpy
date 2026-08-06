@@ -1,0 +1,141 @@
+    <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ form_title }} | Ship Management ERP</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+    <style>
+        body {
+            background: radial-gradient(circle at top left, #0f172a, #020617 60%);
+            cursor: none;
+        }
+        #custom-cursor {
+            position: fixed; top: 0; left: 0;
+            width: 22px; height: 22px;
+            border-radius: 50%;
+            border: 2px solid #a78bfa;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: width 0.2s, height 0.2s, background 0.2s;
+            mix-blend-mode: difference;
+        }
+        #custom-cursor.grow {
+            width: 40px; height: 40px;
+            background: rgba(167, 139, 250, 0.25);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .btn-save {
+            background: linear-gradient(135deg, #a78bfa, #8b5cf6);
+            transition: all 0.3s ease;
+        }
+        .btn-save:hover {
+            box-shadow: 0 0 30px rgba(167, 139, 250, 0.4);
+            transform: translateY(-1px);
+        }
+        .btn-cancel:hover { background: rgba(255,255,255,0.08); }
+        label { display: block; font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.4rem; }
+        .field-group { margin-bottom: 1.25rem; }
+        .errorlist { list-style: none; padding: 0; margin: 0.4rem 0 0; color: #fb7185; font-size: 0.8rem; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen">
+
+    <div id="custom-cursor"></div>
+
+    <nav class="flex items-center justify-between px-8 py-5 border-b border-white/5">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-violet-500/20 flex items-center justify-center text-violet-400 font-bold">CR</div>
+            <span class="text-lg font-semibold tracking-wide">Crewing Department</span>
+        </div>
+        <a href="{% url 'crewing:dashboard' %}" class="text-sm text-slate-400 hover:text-slate-200 transition-colors">
+            &larr; Back to Dashboard
+        </a>
+    </nav>
+
+    <main class="px-8 py-12 max-w-2xl mx-auto">
+
+        <div class="reveal mb-8">
+            <h1 class="text-2xl font-bold">{{ form_title }}</h1>
+            <p class="text-slate-400 mt-1">{{ form_subtitle }}</p>
+            {% if candidate %}
+            <div class="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-violet-500/10 border border-violet-500/30 text-violet-300 text-xs">
+                Candidate: {{ candidate.name }} &middot; {{ candidate.get_rank_display }}
+            </div>
+            {% endif %}
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+            <div class="reveal mb-6 px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm">
+                {{ message }}
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="reveal glass-card rounded-2xl p-8">
+            <form method="post" enctype="multipart/form-data" novalidate>
+                {% csrf_token %}
+
+                {% for field in form %}
+                <div class="field-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}
+                    <p class="text-xs text-slate-500 mt-1">{{ field.help_text }}</p>
+                    {% endif %}
+                    {% if field.errors %}
+                    <ul class="errorlist">
+                        {% for error in field.errors %}
+                        <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+                {% endfor %}
+
+                {% if form.non_field_errors %}
+                <div class="mb-4 px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm">
+                    {{ form.non_field_errors }}
+                </div>
+                {% endif %}
+
+                <div class="flex gap-4 mt-8">
+                    <button type="submit" class="btn-save flex-1 rounded-xl py-3 font-semibold text-slate-950">
+                        Save
+                    </button>
+                    <a href="{% url 'crewing:dashboard' %}"
+                       class="btn-cancel flex-1 text-center rounded-xl py-3 font-semibold border border-white/10 text-slate-300 transition-all duration-300">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        const cursor = document.getElementById('custom-cursor');
+        window.addEventListener('mousemove', (e) => {
+            gsap.to(cursor, { x: e.clientX, y: e.clientY, duration: 0.15, ease: "power2.out" });
+        });
+        document.querySelectorAll('a, button, input, select, textarea').forEach(el => {
+            el.addEventListener('mouseenter', () => cursor.classList.add('grow'));
+            el.addEventListener('mouseleave', () => cursor.classList.remove('grow'));
+        });
+
+        gsap.from(".reveal", {
+            opacity: 0, y: 25, duration: 0.7, stagger: 0.1, ease: "power3.out",
+        });
+    </script>
+</body>
+</html>
